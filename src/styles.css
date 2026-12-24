@@ -276,7 +276,27 @@ svg {
   padding: 0 var(--gutter) var(--bottom-safe);
   touch-action: manipulation;
 }
+.welcome-frame { top: var(--panel-top); height: var(--panel-height); }
+.welcome-controls {
+  padding-bottom: var(--panel-bottom-safe);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: auto;
+}
 .bottom-inner { max-width: 800px; padding: 12px 0 6px; margin: auto; }
+.welcome-name { display: block; min-width: 0; margin-bottom: 10px; }
+.welcome-name > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--olive);
+}
+.welcome-name small { font-size: 11px; font-weight: 400; color: var(--muted); }
 .btn {
   border: 1px solid transparent;
   border-radius: 8px;
@@ -826,6 +846,11 @@ svg {
 .action-row .row-badge { margin-left: auto; }
 .action-row .row-arrow { width: 17px; height: 17px; margin-left: auto; color: #a0a78f; }
 .action-row .row-badge + .row-arrow { margin-left: 6px; }
+.space-identity { margin-top: 12px; border-color: #cdd5ba; }
+.space-identity .action-row { background: var(--soft); }
+.space-identity .action-row:hover { background: #dfe6d2; }
+.space-identity .row-arrow { color: var(--olive); }
+#space-name-current { font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
 
 .contacts-panel {
   margin-top: 16px;
@@ -1009,7 +1034,7 @@ body:has(#task-detail-dialog[open], #task-dialog[open]) #done-scroll-body { over
 .advance-alert-list small { font-size: 10px; color: var(--muted); }
 #advance-alert-more { font-size: 10px; color: var(--muted); margin: 7px 0 0; }
 
-/* The visual viewport is measured only for dialogs. Keep the page behind them still. */
+/* Size the active surface to the visual viewport when the keyboard is open. */
 .sheet {
   position: fixed;
   inset: auto 0 calc(100% - var(--panel-top) - var(--panel-height));
@@ -2122,9 +2147,11 @@ body:has(dialog[open]) #feed-scroll { overflow: hidden; }
     max-height: calc(var(--panel-height) - 32px);
     padding: 18px 30px 24px;
   }
-  .welcome-controls .bottom-inner { display: flex; align-items: center; gap: 28px; padding: 18px 0; }
-  .welcome-controls .primary-wide { width: 330px; }
-  .welcome-secondary { padding: 0; flex: 1; justify-content: flex-end; }
+  .welcome-controls .bottom-inner { display: flex; align-items: flex-end; gap: 18px; padding: 18px 0; }
+  .welcome-name { flex: 1.4; margin: 0; }
+  .welcome-name .form-control { min-height: 54px; }
+  .welcome-controls .primary-wide { width: clamp(236px, 30vw, 286px); }
+  .welcome-secondary { padding: 0; flex: 1; justify-content: flex-end; min-height: 54px; }
   .empty-state { padding-top: 80px; }
 }
 @media (max-width: 699px) {
@@ -2157,6 +2184,7 @@ body:has(dialog[open]) #feed-scroll { overflow: hidden; }
   .nav-item { min-height: 46px; }
   .welcome-secondary { padding-top: 0; }
   .welcome-controls .bottom-inner { padding-block: 5px; }
+  .welcome-name .form-control, .welcome-secondary { min-height: 44px; }
   .welcome-controls .primary-wide { min-height: 44px; padding-block: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -42,7 +42,7 @@ export interface Note extends Stamp {
 }
 export interface Folder extends Stamp { name: string }
 export interface Contact extends Stamp { line1: string; line2: string }
-export interface Settings { alertsEnabled: boolean; hideOnReturn: boolean }
+export interface Settings { alertsEnabled: boolean; hideOnReturn: boolean; spaceName?: string }
 export interface Workspace {
   tasks: Task[]
   routines: Routine[]

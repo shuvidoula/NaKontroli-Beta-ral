@@ -1,14 +1,15 @@
 import type { Session, Task, Workspace } from '../core/model.ts';
 import {
   StorageError, fail, isObject, isTimestamp, safeJsonParse,
-  validateWorkspace,
+  validateSettings, validateWorkspace,
 } from '../core/domain.ts';
 import { prepareWorkspaceChange } from '../core/workspaceChange.ts';
 import type { OpenWorkspace, WorkspaceRepository } from './repository.ts';
+import { deploymentScope } from '../platform/deployment.ts';
+import { DEFAULT_SPACE_NAME } from '../core/spaceName.ts';
 
-// Keep the original storage namespace, on-disk schema and authenticated
-// metadata encoding so an upgrade in the same browser can read 0.3.3.
-const DATABASE_NAME = 'na-kontroli-beta';
+// Keep the on-disk schema and authenticated metadata encoding for in-place upgrades.
+const DATABASE_NAME = deploymentScope(location.href).database;
 const DATABASE_VERSION = 1;
 const DATA_STORE = 'workspace';
 const KEY_STORE = 'keystore';
@@ -343,6 +344,7 @@ export function revokeSession(session: Session | null): void {
   session.notes = [];
   session.folders = [];
   session.contacts = [];
+  session.settings = validateSettings();
 }
 
 export async function openExistingSpace(): Promise<OpenWorkspace> {
@@ -359,9 +361,9 @@ export async function openExistingSpace(): Promise<OpenWorkspace> {
   }
 }
 
-export async function createSpace(): Promise<Session> {
+export async function createSpace(name?: string): Promise<Session> {
   const key = await generateDeviceKey();
-  const empty = validateWorkspace({});
+  const empty = validateWorkspace({ settings: { spaceName: name ?? DEFAULT_SPACE_NAME } });
   const meta: Metadata = {
     id: RECORD_ID, revision: 1, version: STORAGE_VERSION, createdAt: new Date().toISOString(),
   };

@@ -1,3 +1,4 @@
+import { normalizeSpaceName } from './spaceName.ts';
 import type {
   Assignee, Completion, Contact, Folder, Note, Routine, Settings, Step, Task, Workspace,
 } from './model.ts';
@@ -455,6 +456,7 @@ export function validateSettings(input: unknown = {}): Settings {
   return {
     alertsEnabled: typeof settings.alertsEnabled === 'boolean' ? settings.alertsEnabled : true,
     hideOnReturn: settings.hideOnReturn === true,
+    ...(typeof settings.spaceName === 'string' ? { spaceName: normalizeSpaceName(settings.spaceName) } : {}),
   };
 }
 

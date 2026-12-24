@@ -11,7 +11,7 @@ export type OpenWorkspace =
  */
 export interface WorkspaceRepository {
   openExistingSpace(): Promise<OpenWorkspace>;
-  createSpace(): Promise<Session>;
+  createSpace(name?: string): Promise<Session>;
   saveWorkspace(session: Session, changes: Partial<Workspace>): Promise<Session>;
   reloadSession(session: Session, canApply?: () => boolean): Promise<Session | null>;
   deleteSpace(session: Session): Promise<void>;

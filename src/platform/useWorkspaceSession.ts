@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { deploymentScope } from './deployment.ts'
 import { calendarPatch } from '../core/calendar.ts'
 import { StorageError, addDays, localToday } from '../core/domain.ts'
 import type { Session, Workspace } from '../core/model.ts'
@@ -77,13 +78,13 @@ export function useWorkspaceSession(repository: WorkspaceRepository, toast: Toas
     }
   }, [save])
 
-  const open = useCallback(async (create = false) => {
+  const open = useCallback(async (create = false, name?: string) => {
     if (operations.current || active.current) return
     enter()
     try {
       let session: Session | null = null
       if (create) {
-        try { session = await repository.createSpace(); notify() }
+        try { session = await repository.createSpace(name); notify() }
         catch (e) { if (!(e instanceof StorageError && e.code === 'SPACE_EXISTS')) throw e }
       }
       if (!session) {
@@ -160,7 +161,7 @@ export function useWorkspaceSession(repository: WorkspaceRepository, toast: Toas
       requestSync()
     }
     try {
-      channel.current = new BroadcastChannel('na-kontroli-beta-sync')
+      channel.current = new BroadcastChannel(deploymentScope(location.href).channel)
       channel.current.onmessage = ({ origin, data }) => {
         if (origin && origin !== location.origin) return
         if (data?.type === 'workspace-updated' && typeof data.tabId === 'string' &&
@@ -192,5 +193,5 @@ export function useWorkspaceSession(repository: WorkspaceRepository, toast: Toas
   }, [today])
 
   return { ...view, busy, today, warning, covered, uncover: () => setCovered(false),
-    create: () => open(view.status === 'empty'), save, reload, remove, refreshCalendar }
+    create: (name?: string) => open(view.status === 'empty', name), save, reload, remove, refreshCalendar }
 }

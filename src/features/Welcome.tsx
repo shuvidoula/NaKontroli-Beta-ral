@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DEFAULT_SPACE_NAME, SPACE_NAME_LIMIT } from '../core/spaceName.ts'
 import type { usePwa } from '../platform/usePwa.ts'
 import { Icon } from '../ui/kit.tsx'
 import { InstallDialog } from './Space.tsx'
@@ -7,12 +8,13 @@ interface Props {
   pwa: ReturnType<typeof usePwa>
   damaged: boolean
   busy: boolean
-  create: () => void
+  create: (name?: string) => void
 }
 
 export function Welcome({ pwa, damaged, busy, create }: Props) {
   const [installing, setInstalling] = useState(false)
-  return <div className="app-frame">
+  const [name, setName] = useState('')
+  return <div className="app-frame welcome-frame">
     <main id="swipe-surface">
       <div id="feed-scroll">
         <section id="welcome-view" className="welcome-view" aria-labelledby="welcome-title">
@@ -24,9 +26,9 @@ export function Welcome({ pwa, damaged, busy, create }: Props) {
               Не вдалося прочитати записи або ключ. Дані залишено без змін. Закрий інші вкладки застосунку й повтори спробу. Не очищуй дані сайту, якщо записи важливі.
             </p>}
             <ul className="welcome-points">
-              <li><Icon name="arrow" /><span>Гортай вліво або вправо між розділами <strong>Мої задачі</strong>, <strong>Задачі підлеглим</strong> й <strong>Нотатки</strong>.</span></li>
-              <li><Icon name="plus" /><span>Великий <strong>«+»</strong> миттєво створює запис для поточного розділу з автозбереженням</span></li>
-              <li><Icon name="shield" /><span>Записи зберігаються в цьому браузері й відкриваються <strong>без пароля</strong>. Очищення даних сайту видалить їх без можливості відновлення.</span></li>
+              <li><Icon name="arrow" /><span>Гортай ліворуч і праворуч між задачами, дорученнями й нотатками.</span></li>
+              <li><Icon name="plus" /><span>Натисни <strong>«+»</strong>, щоб додати запис. Зміни зберігаються автоматично.</span></li>
+              <li><Icon name="shield" /><span>Записи зашифровані в цьому браузері й відкриваються <strong>без пароля</strong>. Очищення даних сайту видалить їх назавжди.</span></li>
             </ul>
             <p className="privacy-note"><strong>Для особистих справ.</strong> Не записуй тут службову інформацію, координати, бойові завдання чи персональні дані інших людей.</p>
           </div>
@@ -35,14 +37,23 @@ export function Welcome({ pwa, damaged, busy, create }: Props) {
       </div>
     </main>
     <footer id="welcome-controls" className="welcome-controls">
-      <div className="bottom-inner">
-        <button id="create-space-button" className="btn btn-primary primary-wide" type="button" disabled={busy} onClick={create}>
+      <form className="bottom-inner" autoComplete="off" onSubmit={event => {
+        event.preventDefault()
+        if (!busy) create(damaged ? undefined : name)
+      }}>
+        {!damaged && <label className="welcome-name" htmlFor="space-name">
+          <span>Назва сховища <small>за бажанням</small></span>
+          <input id="space-name" className="form-control" type="text" value={name} placeholder={DEFAULT_SPACE_NAME}
+            maxLength={SPACE_NAME_LIMIT} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"
+            onChange={event => setName(event.currentTarget.value)} disabled={busy} />
+        </label>}
+        <button id="create-space-button" className="btn btn-primary primary-wide" type="submit" disabled={busy}>
           <Icon name="shield" /><span id="create-space-label">{damaged ? 'ПОВТОРИТИ СПРОБУ' : 'СТВОРИТИ СХОВИЩЕ'}</span><Icon name="arrow" />
         </button>
         <div className="welcome-secondary">
           <button className="text-button install-button" type="button" onClick={() => setInstalling(true)}>Встановити додаток на пристрій</button>
         </div>
-      </div>
+      </form>
     </footer>
     {installing && <InstallDialog pwa={pwa} onClose={() => setInstalling(false)} />}
   </div>

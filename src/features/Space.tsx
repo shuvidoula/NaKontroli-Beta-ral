@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { StorageError } from '../core/domain.ts';
 import type { Settings } from '../core/model.ts';
+import { DEFAULT_SPACE_NAME, normalizeSpaceName, SPACE_NAME_LIMIT } from '../core/spaceName.ts';
 import type { usePwa } from '../platform/usePwa.ts';
 import { Icon, Modal, useWorkspace } from '../ui/kit.tsx';
 
@@ -73,9 +75,66 @@ function PersistenceStatus({ request }: { request: () => Promise<boolean> }) {
   );
 }
 
+function RenameSpaceDialog({ onClose }: { onClose: () => void }) {
+  const { session, save, reload, toast } = useWorkspace();
+  const [name, setName] = useState(() => normalizeSpaceName(session.settings.spaceName));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function rename() {
+    if (busy) return;
+    const spaceName = normalizeSpaceName(name);
+    if (spaceName === normalizeSpaceName(session.settings.spaceName)) return onClose();
+    setBusy(true);
+    setError('');
+    try {
+      await save({ settings: { ...session.settings, spaceName } });
+      onClose();
+      toast('Назву сховища змінено');
+    } catch (cause) {
+      if (cause instanceof StorageError && cause.code === 'CONFLICT') {
+        try {
+          await reload();
+          setError('В іншій вкладці змінили налаштування. Поточна назва — «' +
+            normalizeSpaceName(session.settings.spaceName) + '». Щоб зберегти свою, натисни «Зберегти» ще раз.');
+        } catch {
+          setError('Не вдалося оновити налаштування. Закрий це вікно й повтори спробу.');
+        }
+      } else {
+        setError(cause instanceof Error ? cause.message : 'Не вдалося зберегти назву.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal id="rename-space-dialog" labelledBy="rename-space-title" initialFocus="#rename-space-input"
+      onClose={() => { if (!busy) onClose(); }}>
+      <div className="sheet-handle" />
+      <h2 id="rename-space-title">Назва сховища</h2>
+      <form autoComplete="off" onSubmit={event => { event.preventDefault(); void rename(); }}>
+        <input id="rename-space-input" className="form-control" type="text" aria-labelledby="rename-space-title"
+          aria-describedby="rename-space-hint" value={name} maxLength={SPACE_NAME_LIMIT} placeholder={DEFAULT_SPACE_NAME}
+          autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" readOnly={busy}
+          onChange={event => setName(event.currentTarget.value)} />
+        <p id="rename-space-hint" className="helper-note">
+          Назва шифрується разом із записами. Залиши поле порожнім, щоб повернути назву «{DEFAULT_SPACE_NAME}».
+        </p>
+        <p className="form-error" role="alert">{error}</p>
+        <button id="rename-space-save" type="submit" className="btn btn-primary primary-wide" disabled={busy}>
+          {busy ? 'Зберігаємо…' : 'Зберегти'}
+        </button>
+        <button id="rename-space-cancel" type="button" className="btn btn-quiet" disabled={busy} onClick={onClose}>Скасувати</button>
+      </form>
+    </Modal>
+  );
+}
+
 export function Space({ active, pwa, onContacts, onDone, onDelete, requestPersistence }: SpaceProps) {
   const { session, confirm, save, toast } = useWorkspace();
   const [installing, setInstalling] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [pending, setPending] = useState<Settings | null>(null);
   const [deleting, setDeleting] = useState(false);
   const settings = pending ?? session.settings;
@@ -83,7 +142,7 @@ export function Space({ active, pwa, onContacts, onDone, onDelete, requestPersis
   const verify = pwa.verify;
   useEffect(() => { if (active) verify(); }, [active, verify]);
 
-  async function toggle(key: keyof Settings, enabled: boolean) {
+  async function toggle(key: 'alertsEnabled' | 'hideOnReturn', enabled: boolean) {
     if (busy) return;
     const next = { ...session.settings, [key]: enabled };
     setPending(next);
@@ -102,7 +161,7 @@ export function Space({ active, pwa, onContacts, onDone, onDelete, requestPersis
     try {
       const decision = await confirm({
         title: 'Очистити сховище назавжди?',
-        text: 'З цього профілю браузера буде видалено всі задачі, правила повторення, контакти, папки, нотатки та ключ. У застосунку немає резервної копії.',
+        text: `Сховище «${normalizeSpaceName(session.settings.spaceName)}» втратить усі задачі, правила повторення, контакти, папки, нотатки та ключ у цьому браузері. Резервної копії немає.`,
         submitLabel: 'Очистити назавжди',
         requireAck: true,
       });
@@ -116,6 +175,15 @@ export function Space({ active, pwa, onContacts, onDone, onDelete, requestPersis
 
   return (
     <section id="space-view" className="space-view-clean" hidden={!active} aria-label="Простір">
+      <div className="action-list space-identity">
+        <button id="rename-space-button" type="button" className="action-row" disabled={busy} aria-haspopup="dialog"
+          onClick={() => setRenaming(true)}>
+          <Icon name="shield" />
+          <span><strong id="space-name-current" dir="auto">{normalizeSpaceName(settings.spaceName)}</strong>
+            <small>Перейменувати сховище</small></span>
+          <Icon name="edit" className="icon row-arrow" />
+        </button>
+      </div>
       <div className="section-label">ПІДЛЕГЛІ ТА АРХІВ</div>
       <div className="action-list">
         <button id="open-contacts-button" type="button" className="action-row" onClick={onContacts}>
@@ -174,10 +242,11 @@ export function Space({ active, pwa, onContacts, onDone, onDelete, requestPersis
         <button id="delete-space-button" type="button" className="action-row danger-text" disabled={busy}
           onClick={() => void remove()}>
           <Icon name="trash" />
-          <span><strong>Очистити сховище назавжди</strong><small>Видалити записи, контакти та ключ із цього профілю браузера</small></span>
+          <span><strong>Очистити сховище назавжди</strong><small>Видалити записи та ключ цього сховища з браузера</small></span>
         </button>
       </div>
       <div className="space-footnote"><span>НА КОНТРОЛІ · Shuvi</span><span>Beta v{__APP_VERSION__}</span></div>
+      {renaming && <RenameSpaceDialog onClose={() => setRenaming(false)} />}
       {installing && <InstallDialog pwa={pwa} onClose={() => setInstalling(false)} />}
     </section>
   );

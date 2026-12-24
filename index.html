@@ -20,7 +20,7 @@
   <script type="module" src="./js/app.js"></script>
 </head>
 <body>
-  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <svg width="0" height="0" class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
     <symbol id="i-mark" viewBox="0 0 32 32"><path d="M11 4H4v7m17-7h7v7M4 21v7h7m17-7v7h-7M10 16l4 4 9-9"/></symbol>
     <symbol id="i-archive" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7 5.6-5.6"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -53,7 +53,16 @@
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </defs></svg>
 
-  <div id="root"></div>
-  <noscript><p class="noscript-warning">Для роботи додатка ввімкни JavaScript у браузері.</p></noscript>
+  <div id="root">
+    <main class="startup-screen" role="status">
+      <h1>НА КОНТРОЛІ</h1>
+      <p>Завантажуємо застосунок…</p>
+      <noscript><p>Для роботи застосунку ввімкни JavaScript у браузері.</p></noscript>
+      <div class="startup-help">
+        <p>Якщо запуск зупинився, перевір з’єднання та <a href="./">відкрий застосунок знову</a>.</p>
+        <p>Якщо це не допомогло, повідом власника сайту про помилку завантаження. Не очищуй дані сайту, щоб зберегти записи.</p>
+      </div>
+    </main>
+  </div>
 </body>
 </html>
